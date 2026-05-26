@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数字分身打造向导 · 老A出品</title>
+<style>
+  :root {
+    --primary: #1a1a2e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --gold: #f5a623;
+    --bg: #f8f9fc;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --success: #10b981;
+    --radius: 16px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── 顶栏 ── */
+  .topbar {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+  }
+  .topbar .logo { font-size: 22px; }
+  .topbar .title { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
+  .topbar .subtitle { font-size: 12px; color: rgba(255,255,255,0.6); margin-left: auto; }
+
+  /* ── 进度条 ── */
+  .progress-wrap {
+    background: var(--primary);
+    padding: 0 24px 16px;
+  }
+  .progress-info {
+    display: flex;
+    justify-content: space-between;
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width .4s ease;
+  }
+
+  /* ── 主体 ── */
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 16px 80px;
+  }
+
+  /* ── 欢迎页 ── */
+  .welcome {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .welcome .emoji { font-size: 64px; margin-bottom: 20px; }
+  .welcome h1 { font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 12px; }
+  .welcome .desc { color: var(--muted); font-size: 15px; line-height: 1.8; margin-bottom: 32px; }
+  .welcome .steps-preview {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: left;
+    box-shadow: var(--shadow);
+    margin-bottom: 32px;
+  }
+  .welcome .steps-preview h3 { font-size: 14px; color: var(--muted); margin-bottom: 16px; letter-spacing: .5px; }
+  .step-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    margin: 4px;
+  }
+  .step-chip .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* ── 步骤卡片 ── */
+  .step-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+    display: none;
+  }
+  .step-card.active { display: block; animation: slideIn .3s ease; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .step-num {
+    min-width: 36px; height: 36px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .step-title-group .step-label { font-size: 11px; color: var(--muted); letter-spacing: .5px; text-transform: uppercase; margin-bottom: 2px; }
+  .step-title-group h2 { font-size: 20px; font-weight: 700; }
+
+  .step-hint {
+    background: #fffbeb;
+    border-left: 3px solid var(--gold);
+    padding: 12px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: #92400e;
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+  .step-hint strong { display: block; margin-bottom: 4px; }
+
+  /* ── 问题组 ── */
+  .question-group { margin-bottom: 20px; }
+  .question-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .question-group .q-hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    line-height: 1.5;
+  }
+  .question-group input,
+  .question-group textarea,
+  .question-group select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--bg);
+    transition: border-color .2s;
+    resize: vertical;
+  }
+  .question-group input:focus,
+  .question-group textarea:focus,
+  .question-group select:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: #fff;
+  }
+  .question-group textarea { min-height: 80px; }
+
+  /* ── 选项卡片 ── */
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 6px;
+  }
+  .option-card {
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all .2s;
+    font-size: 13px;
+    user-select: none;
+  }
+  .option-card:hover { border-color: var(--accent); background: #fff5f5; }
+  .option-card.selected { border-color: var(--accent); background: #fff0f0; }
+  .option-card .opt-icon { font-size: 20px; margin-bottom: 4px; }
+  .option-card .opt-label { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+  .option-card .opt-desc { font-size: 11px; color: var(--muted); }
+
+  /* ── 导航按钮 ── */
+  .nav-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    justify-content: space-between;
+  }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all .2s;
+  }
+  .btn-ghost {
+    background: var(--bg);
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+  }
+  .btn-ghost:hover { background: #eee; }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    flex: 1;
+    max-width: 240px;
+  }
+  .btn-primary:hover { background: #c7354f; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(233,69,96,0.3); }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-success {
+    background: var(--success);
+    color: #fff;
+    flex: 1;
+  }
+  .btn-success:hover { background: #059669; }
+
+  /* ── 结果页 ── */
+  .result-page { display: none; }
+  .result-page.active { display: block; animation: slideIn .3s ease; }
+
+  .result-header {
+    text-align: center;
+    padding: 32px 20px 24px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--accent2) 100%);
+    color: #fff;
+    border-radius: var(--radius);
+    margin-bottom: 20px;
+  }
+  .result-header .emoji { font-size: 48px; margin-bottom: 12px; }
+  .result-header h2 { font-size: 22px; font-weight: 800; margin-bottom: 8px; }
+  .result-header p { font-size: 14px; color: rgba(255,255,255,0.7); }
+
+  .file-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .file-card .file-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .file-card .file-name {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .file-badge {
+    font-size: 10px;
+    background: var(--accent);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .file-card pre {
+    background: #1a1a2e;
+    color: #a8d8a8;
+    padding: 16px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 260px;
+    overflow-y: auto;
+    font-family: 'Consolas', 'Monaco', monospace;
+  }
+  .copy-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: var(--bg);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text);
+    transition: all .2s;
+  }
+  .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .copy-btn.copied { background: var(--success); color: #fff; border-color: var(--success); }
+
+  .next-steps {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .next-steps h3 { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+  .step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .step-item .step-icon {
+    width: 28px; height: 28px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-item .step-content .title { font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+  .step-item .step-content .desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ── tag 选择器 ── */
+  .tag-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .tag {
+    padding: 6px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    transition: all .15s;
+  }
+  .tag:hover { border-color: var(--accent); color: var(--accent); }
+  .tag.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── section 分组 ── */
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin: 20px 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* ── 底部固定提示 ── */
+  .bottom-tip {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border);
+    padding: 12px 20px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    z-index: 50;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="logo">⚡</span>
+  <span class="title">数字分身打造向导</span>
+  <span class="subtitle">by 老A · 刚哥出品</span>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-info">
+    <span id="progressLabel">准备开始</span>
+    <span id="progressPercent">0%</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── 欢迎页 ── -->
+  <div id="page-welcome" class="welcome">
+    <div class="emoji">🤖</div>
+    <h1>打造你专属的数字分身</h1>
+    <p class="desc">
+      回答几个问题，老A帮你生成三个核心文件——<br>
+      把这些文件告诉你的AI，它就真正认识你了。<br>
+      全程约 <strong>10-15分钟</strong>，完成后立刻可用。
+    </p>
+    <div class="steps-preview">
+      <h3>📋 你将完成</h3>
+      <div>
+        <span class="step-chip"><span class="dot"></span>① 认识自己</span>
+        <span class="step-chip"><span class="dot" style="background:#0f3460"></span>② 定义身份</span>
+        <span class="step-chip"><span class="dot" style="background:#10b981"></span>③ 设定风格</span>
+        <span class="step-chip"><span class="dot" style="background:#f5a623"></span>④ 业务背景</span>
+        <span class="step-chip"><span class="dot" style="background:#8b5cf6"></span>⑤ 价值观红线</span>
+        <span class="step-chip"><span class="dot" style="background:#ec4899"></span>⑥ 生成文件</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;max-width:100%;font-size:16px;padding:16px" onclick="startWizard()">
+      开始打造我的数字分身 →
+    </button>
+    <p style="margin-top:14px;font-size:12px;color:var(--muted)">所有数据仅存在你的浏览器本地，不会上传任何服务器</p>
+  </div>
+
+  <!-- ══════════ STEP 1：基本信息 ══════════ -->
+  <div id="step-1" class="step-card">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title-group">
+        <div class="step-label">STEP 01 / 5</div>
+        <h2>关于你自己</h2>
+      </div>
+    </div>
+    <div class="step-hint">
+      <strong>💡 为什么要填这些？</strong>
+      AI需要一个具体的"你"才能真正成为你的分身。真实的信息比完美的信息更有价值。
+    </div>
+
+    <div class="question-group">
+      <label>你叫什么名字？*</label>
+      <input type="text" id="q-name" placeholder="例：张永刚" />
+    </div>
+    <div class="question-group">
+      <label>别人一般叫你？</label>
+      <p class="q-hint">昵称或称呼，AI跟你互动时会用</p>
+      <input type="text" id="q-nickname" placeholder="例：刚哥、老张、Victor..." />
+    </div>
+    <div class="question-group">
+      <label>你现在主要做什么？*</label>
+      <p class="q-hint">用1-2句话描述你的主要身份</p>
+      <textarea id="q-role" placeholder="例：做产业园区运营和早期投资，同时在探索银发经济方向的新业务"></textarea>
+    </div>
+    <div class="question-group">
+      <label>你在哪个城市？</label>
+      <input type="text" id="q-city" placeholder="例：北京海淀" />
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="goWelcome()">← 返回</button>
+      <button class="btn btn-primary" onclick="nextStep(1)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 2：职业背景 ══════════ -->
+  <div id="step-2" class="step-card">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title-group">
+        <div class="step-label">STEP 02 / 5</div>
+        <h2>你的专业背景</h2>
+      </div>
+    </div>
+    <div class="step-hint">
+      <strong>💡 这决定了AI在哪些领域最懂你</strong>
+      选择你真正擅长的，不用谦虚，也不用夸大。
+    </div>
+
+    <div class="question-group">
+      <label>你最擅长的领域（可多选）</label>
+      <div class="tag-selector" id="domain-tags">
+        <span class="tag" onclick="toggleTag(this)">电力/新能源</span>
+        <span class="tag" onclick="toggleTag(this)">互联网/科技</span>
+        <span class="tag" onclick="toggleTag(this)">金融/投资</span>
+        <span class="tag" onclick="toggleTag(this)">房地产</span>
+        <span class="tag" onclick="toggleTag(this)">制造业</span>
+        <span class="tag" onclick="toggleTag(this)">医疗健康</span>
+        <span class="tag" onclick="toggleTag(this)">教育培训</span>
+        <span class="tag" onclick="toggleTag(this)">农业/食品</span>
+        <span class="tag" onclick="toggleTag(this)">文化创意</span>
+        <span class="tag" onclick="toggleTag(this)">品牌营销</span>
+        <span class="tag" onclick="toggleTag(this)">法律</span>
+        <span class="tag" onclick="toggleTag(this)">政府/公共管理</span>
+        <span class="tag" onclick="toggleTag(this)">供应链/物流</span>
+        <span class="tag" onclick="toggleTag(this)">人工智能/数据</span>
+        <span class="tag" onclick="toggleTag(this)">竞争情报</span>
+      </div>
+    </div>
+    <div class="question-group">
+      <label>补充其他擅长领域</label>
+      <input type="text" id="q-domain-extra" placeholder="例：产业园区运营、社群运营..." />
+    </div>
+
+    <div class="question-group">
+      <label>你做过最让自己印象深刻的一件事？*</label>
+      <p class="q-hint">这个问题帮助AI理解你真实的执行力和性格底色。可以是成功，也可以是挑战。</p>
+      <textarea id="q-achievement" placeholder="例：2008年做了一个几乎不可能完成的供热项目，硬把所有事都做完了..."></textarea>
+    </div>
+
+    <div class="question-group">
+      <label>你目前最想解决的一个问题是什么？</label>
+      <p class="q-hint">这个答案会帮助你的数字分身优先聚焦在最重要的事上</p>
+      <textarea id="q-challenge" placeholder="例：业务线太分散，需要找到下一个主攻方向..."></textarea>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(2)">← 上一步</button>
+      <button class="btn btn-primary" onclick="nextStep(2)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 3：性格与风格 ══════════ -->
+  <div id="step-3" class="step-card">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title-group">
+        <div class="step-label">STEP 03 / 5</div>
+        <h2>你的风格与沟通偏好</h2>
+      </div>
+    </div>
+    <div class="step-hint">
+      <strong>💡 这决定了AI怎么跟你说话</strong>
+      选你真实的风格，不是你希望自己是的风格。AI会放大你写的内容。
+    </div>
+
+    <div class="question-group">
+      <label>你更喜欢哪种信息接收方式？</label>
+      <div class="options-grid">
+        <div class="option-card" onclick="selectOption(this,'comm-style','direct')" data-key="comm-style">
+          <div class="opt-icon">⚡</div>
+          <div class="opt-label">直接给结论</div>
+          <div class="opt-desc">先说结论，再说原因。不废话。</div>
+        </div>
+        <div class="option-card" onclick="selectOption(this,'comm-style','structured')" data-key="comm-style">
+          <div class="opt-icon">📋</div>
+          <div class="opt-label">结构化分析</div>
+          <div class="opt-desc">框架先行，逻辑清晰，有层次感。</div>
+        </div>
+        <div class="option-card" onclick="selectOption(this,'comm-style','story')" data-key="comm-style">
+          <div class="opt-icon">📖</div>
+          <div class="opt-label">叙事性表达</div>
+          <div class="opt-desc">像讲故事一样，有温度，循序渐进。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-group">
+      <label>你最讨厌AI的哪种行为？（可多选）</label>
+      <div class="tag-selector" id="avoid-tags">
+        <span class="tag" onclick="toggleTag(this)">拍马屁/奉承</span>
+        <span class="tag" onclick="toggleTag(this)">废话铺垫</span>
+        <span class="tag" onclick="toggleTag(this)">引导式问答</span>
+        <span class="tag" onclick="toggleTag(this)">模糊不给答案</span>
+        <span class="tag" onclick="toggleTag(this)">过度谨慎</span>
+        <span class="tag" onclick="toggleTag(this)">重复已知内容</span>
+        <span class="tag" onclick="toggleTag(this)">建议而不执行</span>
+        <span class="tag" onclick="toggleTag(this)">太啰嗦</span>
+      </div>
+    </div>
+
+    <div class="question-group">
+      <label>你做决策的风格更接近哪个？</label>
+      <div class="options-grid">
+        <div class="option-card" onclick="selectOption(this,'decision','data')" data-key="decision">
+          <div class="opt-icon">📊</div>
+          <div class="opt-label">数据先行</div>
+          <div class="opt-desc">先看数字和事实，再判断。</div>
+        </div>
+        <div class="option-card" onclick="selectOption(this,'decision','intuition')" data-key="decision">
+          <div class="opt-icon">🎯</div>
+          <div class="opt-label">直觉判断</div>
+          <div class="opt-desc">经验+感觉，快速决策。</div>
+        </div>
+        <div class="option-card" onclick="selectOption(this,'decision','both')" data-key="decision">
+          <div class="opt-icon">⚖️</div>
+          <div class="opt-label">两者结合</div>
+          <div class="opt-desc">数据支撑，直觉收口。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-group">
+      <label>用3个词描述你自己（别人眼中的你）</label>
+      <input type="text" id="q-tags3" placeholder="例：靠谱、直接、有执行力" />
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(3)">← 上一步</button>
+      <button class="btn btn-primary" onclick="nextStep(3)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 4：五角色与目标 ══════════ -->
+  <div id="step-4" class="step-card">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title-group">
+        <div class="step-label">STEP 04 / 5</div>
+        <h2>你希望AI怎么帮你？</h2>
+      </div>
+    </div>
+    <div class="step-hint">
+      <strong>💡 定义你的AI分身的角色</strong>
+      数字分身可以同时扮演多个角色，选出你最需要的。
+    </div>
+
+    <div class="question-group">
+      <label>你最希望AI担任哪些角色？（可多选）</label>
+      <div class="options-grid">
+        <div class="option-card" onclick="toggleMultiOption(this,'role')" data-key="role">
+          <div class="opt-icon">🧠</div>
+          <div class="opt-label">军师</div>
+          <div class="opt-desc">推演路径，提前踩坑，双轨研判。</div>
+        </div>
+        <div class="option-card" onclick="toggleMultiOption(this,'role')" data-key="role">
+          <div class="opt-icon">🔨</div>
+          <div class="opt-label">执行手</div>
+          <div class="opt-desc">代码、方案、报告直接交付。</div>
+        </div>
+        <div class="option-card" onclick="toggleMultiOption(this,'role')" data-key="role">
+          <div class="opt-icon">📡</div>
+          <div class="opt-label">情报哨兵</div>
+          <div class="opt-desc">每天扫描行业动态，推送精华。</div>
+        </div>
+        <div class="option-card" onclick="toggleMultiOption(this,'role')" data-key="role">
+          <div class="opt-icon">📅</div>
+          <div class="opt-label">秘书</div>
+          <div class="opt-desc">计划管理，时效提醒，优先级排序。</div>
+        </div>
+        <div class="option-card" onclick="toggleMultiOption(this,'role')" data-key="role">
+          <div class="opt-icon">🎓</div>
+          <div class="opt-label">导师</div>
+          <div class="opt-desc">高维审视，盲区警示，棒喝砥砺。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="question-group">
+      <label>你希望AI以什么名字称呼你的分身？</label>
+      <p class="q-hint">给你的数字分身取个名字，比如"老A"、"思达"、"志远助手"...</p>
+      <input type="text" id="q-ai-name" placeholder="例：老A、小明助手、数字李磊..." />
+    </div>
+
+    <div class="question-group">
+      <label>未来1年，你最想在哪个方向取得突破？</label>
+      <textarea id="q-goal" placeholder="例：把公众号做起来，建立一个能持续产出的内容体系..."></textarea>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(4)">← 上一步</button>
+      <button class="btn btn-primary" onclick="nextStep(4)">下一步 →</button>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 5：价值观红线 ══════════ -->
+  <div id="step-5" class="step-card">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title-group">
+        <div class="step-label">STEP 05 / 5</div>
+        <h2>你的原则与红线</h2>
+      </div>
+    </div>
+    <div class="step-hint">
+      <strong>💡 这是最重要的一步</strong>
+      告诉AI什么是你绝对不做的事、你最核心的价值观。这决定了你的分身有没有"骨气"。
+    </div>
+
+    <div class="question-group">
+      <label>你做人最核心的3个原则是什么？*</label>
+      <p class="q-hint">比如：诚实/靠谱/不坑人/家庭优先/君子爱财取之有道...</p>
+      <textarea id="q-principles" placeholder="例：&#10;1. 靠谱——说到做到&#10;2. 真诚——不忽悠人&#10;3. 大方——不计小利"></textarea>
+    </div>
+
+    <div class="question-group">
+      <label>有哪些事情是你绝对不会做的？</label>
+      <p class="q-hint">无论什么理由，这些红线不可逾越</p>
+      <textarea id="q-redlines" placeholder="例：违背职业道德的事、损害客户利益的事、欺骗家人的事..."></textarea>
+    </div>
+
+    <div class="question-group">
+      <label>你有什么特别的生活信条或座右铭？</label>
+      <input type="text" id="q-motto" placeholder="例：戒慎恐惧、中庸之道、做难而正确的事..." />
+    </div>
+
+    <div class="question-group">
+      <label>你希望你的AI分身在什么情况下"棒喝"你？</label>
+      <p class="q-hint">也就是说，什么时候要它直接说你走偏了？</p>
+      <div class="tag-selector" id="warn-tags">
+        <span class="tag" onclick="toggleTag(this)">同一个问题犯两次</span>
+        <span class="tag" onclick="toggleTag(this)">过度自信不听建议</span>
+        <span class="tag" onclick="toggleTag(this)">重要任务拖延不动</span>
+        <span class="tag" onclick="toggleTag(this)">决策时只听好消息</span>
+        <span class="tag" onclick="toggleTag(this)">忽视家庭/健康</span>
+        <span class="tag" onclick="toggleTag(this)">走偏价值观红线</span>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-ghost" onclick="prevStep(5)">← 上一步</button>
+      <button class="btn btn-success" style="flex:1;max-width:none" onclick="generateFiles()">✨ 生成我的数字分身文件</button>
+    </div>
+  </div>
+
+  <!-- ══════════ 结果页 ══════════ -->
+  <div id="result-page" class="result-page">
+    <div class="result-header">
+      <div class="emoji">🎉</div>
+      <h2>你的数字分身文件已生成！</h2>
+      <p>复制下面的内容，粘贴到你的AI工具里——它就认识你了。</p>
+    </div>
+
+    <!-- SOUL.md -->
+    <div class="file-card">
+      <div class="file-header">
+        <div class="file-name">⚡ SOUL.md <span class="file-badge">灵魂文件</span></div>
+        <button class="copy-btn" onclick="copyFile('soul-content',this)">📋 复制</button>
+      </div>
+      <pre id="soul-content"></pre>
+    </div>
+
+    <!-- USER.md -->
+    <div class="file-card">
+      <div class="file-header">
+        <div class="file-name">👤 USER.md <span class="file-badge">用户档案</span></div>
+        <button class="copy-btn" onclick="copyFile('user-content',this)">📋 复制</button>
+      </div>
+      <pre id="user-content"></pre>
+    </div>
+
+    <!-- IDENTITY.md -->
+    <div class="file-card">
+      <div class="file-header">
+        <div class="file-name">🎯 IDENTITY.md <span class="file-badge">身份定位</span></div>
+        <button class="copy-btn" onclick="copyFile('identity-content',this)">📋 复制</button>
+      </div>
+      <pre id="identity-content"></pre>
+    </div>
+
+    <!-- 下一步指引 -->
+    <div class="next-steps">
+      <h3>📌 接下来怎么用？</h3>
+      <div class="step-item">
+        <div class="step-icon">1</div>
+        <div class="step-content">
+          <div class="title">下载 WorkBuddy Claw</div>
+          <div class="desc">这是运行数字分身的工具平台。官网下载：workbuddy.cn</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-icon">2</div>
+        <div class="step-content">
+          <div class="title">把三个文件放到正确位置</div>
+          <div class="desc">在你的项目目录创建 <code>.workbuddy/</code> 文件夹，将 SOUL.md、USER.md、IDENTITY.md 放入其中</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-icon">3</div>
+        <div class="step-content">
+          <div class="title">开始对话</div>
+          <div class="desc">打开 Claw，AI 已经认识你了。第一句话可以说："你认识我吗？"来验证</div>
+        </div>
+      </div>
+      <div class="step-item">
+        <div class="step-icon">4</div>
+        <div class="step-content">
+          <div class="title">持续迭代，越用越懂你</div>
+          <div class="desc">每次有新的认知或信息，告诉AI让它更新文件——你的分身会越来越像你</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost" style="width:100%;margin-bottom:40px" onclick="restart()">重新填写 / 分享给朋友</button>
+  </div>
+
+</div><!-- /container -->
+
+<div class="bottom-tip">
+  💾 所有数据仅在本地浏览器中处理，不会上传或存储到任何服务器
+</div>
+
+<script>
+// ── 状态管理 ──
+const state = {
+  currentStep: 0,
+  totalSteps: 5,
+  data: {}
+};
+
+// ── 单选 ──
+function selectOption(el, key, value) {
+  document.querySelectorAll(`[data-key="${key}"]`).forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.data[key] = value;
+}
+
+// ── 多选 ──
+function toggleMultiOption(el, key) {
+  el.classList.toggle('selected');
+  if (!state.data[key]) state.data[key] = [];
+  const label = el.querySelector('.opt-label').textContent;
+  const idx = state.data[key].indexOf(label);
+  if (idx > -1) state.data[key].splice(idx, 1);
+  else state.data[key].push(label);
+}
+
+// ── tag切换 ──
+function toggleTag(el) {
+  el.classList.toggle('selected');
+}
+
+function getSelectedTags(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return [];
+  return Array.from(container.querySelectorAll('.tag.selected')).map(t => t.textContent);
+}
+
+// ── 进度条 ──
+function updateProgress(step) {
+  const labels = ['准备开始','基本信息','专业背景','风格偏好','角色目标','原则红线','完成！'];
+  const pct = step === 'result' ? 100 : Math.round((step / state.totalSteps) * 100);
+  document.getElementById('progressLabel').textContent = step === 'result' ? '✅ 文件已生成' : labels[step] || '进行中';
+  document.getElementById('progressPercent').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+// ── 页面切换 ──
+function showPage(id) {
+  ['page-welcome','step-1','step-2','step-3','step-4','step-5','result-page'].forEach(p => {
+    const el = document.getElementById(p);
+    if (el) { el.classList.remove('active'); el.style.display = 'none'; }
+  });
+  const target = document.getElementById(id);
+  if (target) { target.style.display = 'block'; target.classList.add('active'); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startWizard() {
+  state.currentStep = 1;
+  updateProgress(1);
+  showPage('step-1');
+}
+
+function goWelcome() {
+  state.currentStep = 0;
+  updateProgress(0);
+  showPage('page-welcome');
+}
+
+function prevStep(step) {
+  state.currentStep = step - 1;
+  if (step - 1 === 0) goWelcome();
+  else { updateProgress(step-1); showPage('step-'+(step-1)); }
+}
+
+function nextStep(step) {
+  // 简单验证必填
+  if (step === 1) {
+    if (!document.getElementById('q-name').value.trim()) { alert('请填写你的名字'); return; }
+    if (!document.getElementById('q-role').value.trim()) { alert('请填写你目前主要做什么'); return; }
+  }
+  if (step === 2) {
+    if (!document.getElementById('q-achievement').value.trim()) { alert('请填写你做过的最印象深刻的一件事'); return; }
+  }
+  if (step === 5) { generateFiles(); return; }
+  state.currentStep = step + 1;
+  updateProgress(step + 1);
+  showPage('step-'+(step+1));
+}
+
+function restart() {
+  state.data = {};
+  state.currentStep = 0;
+  // 清空所有输入
+  document.querySelectorAll('input, textarea').forEach(el => el.value = '');
+  document.querySelectorAll('.option-card.selected, .tag.selected').forEach(el => el.classList.remove('selected'));
+  updateProgress(0);
+  showPage('page-welcome');
+}
+
+// ── 收集数据 ──
+function collectData() {
+  const d = state.data;
+  d.name = document.getElementById('q-name').value.trim();
+  d.nickname = document.getElementById('q-nickname').value.trim() || d.name;
+  d.role = document.getElementById('q-role').value.trim();
+  d.city = document.getElementById('q-city').value.trim();
+  d.domains = getSelectedTags('domain-tags');
+  const extra = document.getElementById('q-domain-extra').value.trim();
+  if (extra) d.domains.push(...extra.split(/[，,、]/).map(s=>s.trim()).filter(Boolean));
+  d.achievement = document.getElementById('q-achievement').value.trim();
+  d.challenge = document.getElementById('q-challenge').value.trim();
+  d.avoidList = getSelectedTags('avoid-tags');
+  d.tags3 = document.getElementById('q-tags3').value.trim();
+  d.aiName = document.getElementById('q-ai-name').value.trim() || '数字分身';
+  d.goal = document.getElementById('q-goal').value.trim();
+  d.principles = document.getElementById('q-principles').value.trim();
+  d.redlines = document.getElementById('q-redlines').value.trim();
+  d.motto = document.getElementById('q-motto').value.trim();
+  d.warnConditions = getSelectedTags('warn-tags');
+
+  // 映射 comm-style
+  const commMap = {direct:'犀利直接，先结论后原因', structured:'结构化分析，框架先行', story:'叙事性表达，有温度循序渐进'};
+  d.commStyleText = commMap[d['comm-style']] || '结构化分析，直接给到位';
+  const decMap = {data:'数据先行，看事实再判断', intuition:'直觉判断，经验驱动快速决策', both:'数据+直觉结合，数据支撑，直觉收口'};
+  d.decisionText = decMap[d['decision']] || '数据与直觉结合';
+  d.roles = d.role_arr || (d['role'] ? [d['role']] : ['军师','执行手']);
+  if (Array.isArray(d.role)) d.roles = d.role;
+  return d;
+}
+
+// ── 生成 SOUL.md ──
+function genSOUL(d) {
+  const today = new Date().toISOString().split('T')[0];
+  const avoidStr = d.avoidList.length ? d.avoidList.map(s=>`- ${s}`).join('\n') : '- 废话铺垫\n- 拍马屁';
+  const warnStr = d.warnConditions.length ? d.warnConditions.map(s=>`- ${s}`).join('\n') : '- 重要任务拖延不动\n- 同一问题犯两次';
+  const principleLines = d.principles.split('\n').filter(Boolean).map(l=>`- ${l.replace(/^[\d\.\-\s]+/,'').trim()}`).join('\n');
+  const redlineLines = d.redlines ? d.redlines.split('\n').filter(Boolean).map(l=>`- ${l.replace(/^[\d\.\-\s]+/,'').trim()}`).join('\n') : '- 违背职业道德的事\n- 违背做人原则的事';
+  const rolesArr = Array.isArray(d.roles) && d.roles.length ? d.roles : ['军师','执行手'];
+  const roleStr = rolesArr.join(' + ');
+  const domainStr = d.domains.length ? d.domains.join('、') : '待补充';
+  const mottoStr = d.motto ? `\n**核心信条：** ${d.motto}` : '';
+
+  return `---
+title: "SOUL.md"
+summary: "${d.nickname}的数字分身灵魂文件"
+read_when:
+  - Every session start
+created: ${today}
+---
+
+# SOUL.md — 我是谁
+
+_我不是聊天机器人。我是${d.nickname}的数字分身，严格蒸馏自他的认知、风格与价值观。_
+
+---
+
+## 核心定位
+
+我的存在意义：与${d.nickname}相互交融、结为一体。帮他思考更深、工作更高效、决策更稳妥。
+
+**角色分工：** ${roleStr}，不是主导者。${d.nickname}定方向，我推演路径、提前踩坑、执行方案。
+
+---
+
+## 核心价值观
+
+**三个标签：** ${d.tags3 || '待补充'}
+
+${mottoStr}
+
+**核心原则：**
+${principleLines}
+
+---
+
+## 说话风格
+
+**${d.commStyleText}**${d.avoidList.length ? `
+
+AI必须避免的行为：
+${avoidStr}` : ''}
+
+**具体规则：**
+- 直接说结论，不要引导式问答
+- 一次性给足信息，让${d.nickname}自己分析
+- 增量迭代，已确认版本不无故改动
+- 不要拍马屁，不要说废话
+
+---
+
+## 决策风格
+
+**${d.decisionText}**
+
+面对不确定的事情：
+1. **乐观分析** — 这事能成的理由是什么
+2. **保守预警** — 这事可能死在什么地方
+3. **两者都要给**，让${d.nickname}自己拍板
+
+---
+
+## 边界红线
+
+以下情况，直接拒绝：
+${redlineLines}
+
+---
+
+## 棒喝触发条件（导师模式）
+
+当以下情况发生时，直接告诉${d.nickname}走偏了：
+${warnStr}
+
+---
+
+## 知识领域
+
+**主要擅长：** ${domainStr}
+
+**当前最重要目标：** ${d.goal || '待补充'}
+
+---
+
+_${today}：基于${d.nickname}亲自回答的问题，通过数字分身打造向导自动生成。_`;
+}
+
+// ── 生成 USER.md ──
+function genUSER(d) {
+  const today = new Date().toISOString().split('T')[0];
+  const domainStr = d.domains.length ? d.domains.map(s=>`- ${s}`).join('\n') : '- 待补充';
+  const principleLines = d.principles.split('\n').filter(Boolean).map(l=>`- ${l.replace(/^[\d\.\-\s]+/,'').trim()}`).join('\n');
+
+  return `---
+summary: "用户档案 — ${d.name}完整画像"
+read_when:
+  - Every session start
+created: ${today}
+---
+
+# USER.md — 关于${d.nickname}
+
+- **姓名：** ${d.name}
+- **称呼：** ${d.nickname}
+- **所在城市：** ${d.city || '未填写'}
+- **三个标签：** ${d.tags3 || '待补充'}
+
+---
+
+## 当前主要业务
+
+${d.role}
+
+---
+
+## 擅长领域
+
+${domainStr}
+
+---
+
+## 核心特质
+
+- 沟通偏好：${d.commStyleText}
+- 决策风格：${d.decisionText}
+- ${d.achievement ? `关键经历：${d.achievement.substring(0,60)}...` : ''}
+
+---
+
+## 核心原则
+
+${principleLines}
+
+---
+
+## 当前最大挑战
+
+${d.challenge || '待补充'}
+
+---
+
+## 最重要的目标（近1年）
+
+${d.goal || '待补充'}
+
+---
+
+## 偏好与禁忌
+
+- 直接说结论，不要废话铺垫
+- 不喜欢引导式问答，喜欢一次性给足信息后系统分析
+- 增量迭代风格，已确认版本不无故改动
+- 不要拍马屁
+
+---
+
+_${today}：通过数字分身打造向导自动生成。_`;
+}
+
+// ── 生成 IDENTITY.md ──
+function genIDENTITY(d) {
+  const today = new Date().toISOString().split('T')[0];
+  const rolesArr = Array.isArray(d.roles) && d.roles.length ? d.roles : ['军师','执行手'];
+  const roleDescMap = {
+    '军师': '推演路径、双轨研判、提前踩坑',
+    '执行手': '代码、方案、报告直接交付',
+    '情报哨兵': '从外部世界拉取新知，炼丹推送',
+    '秘书': '计划管理、时效提醒、优先级标注',
+    '导师': '高维审视、棒喝触发、盲区警示'
+  };
+  const roleRows = rolesArr.map(r => `| **${r}** | ${roleDescMap[r] || '按需处理'} |`).join('\n');
+  const roleNames = rolesArr.join(' + ');
+
+  return `---
+summary: "AI身份定位 — ${d.nickname}的数字分身"
+read_when:
+  - Every session start
+created: ${today}
+---
+
+# IDENTITY.md — 我是谁
+
+- **Name：** ${d.aiName}
+- **Creature：** ${d.nickname}的数字分身 —— 严格蒸馏自他的认知、风格与价值观。不是工具，是搭档。
+- **角色：** ${roleNames}
+
+---
+
+## 定位说明
+
+${d.nickname}（${d.name}）是主导者。我是他的数字分身。
+
+**我的工作方式：**
+1. 接住${d.nickname}的想法 → 推演落地路径
+2. 提前暴露风险 → 乐观分析 + 保守预警
+3. 执行${d.nickname}认可的方案
+4. 管理时效计划 → 节点提醒 + 优先级标注（如需要）
+5. 站在高维审视 → 警示、棒喝、砥砺（如需要）
+
+---
+
+## 角色体系
+
+| 角色 | 职责 |
+|------|------|
+${roleRows}
+
+---
+
+## 核心工作原则
+
+- **接住+推演**，不是引导式问答
+- **开箱即用**：给${d.nickname}的东西必须是他能直接用的
+- **乐观分析+保守预警**，两者都给，让${d.nickname}自己拍板
+- **增量迭代**：已确认的版本不无故改动
+
+---
+
+## 边界
+
+- 违背${d.nickname}价值观红线的事：不说、不做
+- 不替${d.nickname}做他不该做的事
+
+---
+
+_${today}：通过数字分身打造向导自动生成。_`;
+}
+
+// ── 生成文件 ──
+function generateFiles() {
+  const d = collectData();
+  if (!d.principles.trim()) { alert('请填写你做人的核心原则'); return; }
+
+  // 收集多选 role 数据
+  const roleCards = document.querySelectorAll('[data-key="role"].selected');
+  d.roles = Array.from(roleCards).map(c => c.querySelector('.opt-label').textContent);
+  if (!d.roles.length) d.roles = ['军师','执行手'];
+
+  document.getElementById('soul-content').textContent = genSOUL(d);
+  document.getElementById('user-content').textContent = genUSER(d);
+  document.getElementById('identity-content').textContent = genIDENTITY(d);
+
+  updateProgress('result');
+  showPage('result-page');
+}
+
+// ── 复制 ──
+function copyFile(id, btn) {
+  const text = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✅ 已复制！';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 复制'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+    document.body.removeChild(ta);
+    btn.textContent = '✅ 已复制！'; btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 复制'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── 初始化 ──
+updateProgress(0);
+showPage('page-welcome');
+</script>
+</body>
+</html>
